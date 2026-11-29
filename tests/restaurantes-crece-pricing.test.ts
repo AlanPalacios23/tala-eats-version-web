@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {CRECE_PRICING,creceMoney,crecePricePreview} from '../src/merchant/crecePricing';
+import {CRECE_PRICING,creceMoney,crecePricePreview,creceCouponPreview} from '../src/merchant/crecePricing';
 
 describe('Crece — financial transparency in exact integer centavos',()=>{
  it('matches current standard 17% seller / 7% customer example',()=>{
@@ -40,5 +40,22 @@ describe('Crece — financial transparency in exact integer centavos',()=>{
  it('does not allow arbitrary unsafe amounts to be formatted',()=>{
   expect(()=>creceMoney(-1n)).toThrow('CRECE_MONEY_RANGE_INVALID');
   expect(()=>creceMoney(201_000_000n)).toThrow('CRECE_MONEY_RANGE_INVALID');
+ });
+});
+
+describe('Crece coupon planning uses the proposed merchant-funded base',()=>{
+ it('matches backend preview for a 500 peso sale at ten percent',()=>{
+  const q=creceCouponPreview('500','10');
+  expect(q?.discountMinor).toBe(5000n);
+  expect(q?.merchantAfterDiscountMinor).toBe(36500n);
+  expect(q?.customerAfterDiscountMinor).toBe(48500n);
+  expect(q?.published).toBe(false);
+ });
+ it('supports fractional percentages and fails closed on invalid amounts',()=>{
+  expect(creceCouponPreview('10.03','12.50')?.discountMinor).toBe(125n);
+  for(const p of ['0','0.99','50.01','100','-5','1e1','10.001',''])
+   expect(creceCouponPreview('500',p)).toBeNull();
+  expect(creceCouponPreview('0.01','10')).toBeNull();
+  expect(creceCouponPreview('','10')).toBeNull();
  });
 });

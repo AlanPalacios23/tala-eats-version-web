@@ -91,3 +91,8 @@ Protecciones:
 ## RC178 — acciones asistidas completas y aislamiento del kit/QR (29/nov/2026)
 
 Los siete servicios asistidos tienen un camino de contacto comercial: kit y comisiones mantienen sus herramientas principales y añaden una segunda acción de consulta por WhatsApp oficial (sin número inventado). El kit filtra productos por ID exacto de tienda y descarta enlaces ajenos, inseguros o con parámetros. La imagen QR queda vinculada al enlace y revisión que la generaron, evitando mostrar el PNG anterior al cambiar de comercio o revalidar. Pruebas de regresión para contactos, enlace y productos ajenos. No cambia checkout, wallet ni producción; el contacto sigue siendo humano y no concede plazas. Los ocho borradores avanzados siguen sin publicación comercial.
+
+
+## RC179 — planeación económica de cupones (29/nov/2026)
+
+Simulador local de descuento entre 1 y 50 % con centavos exactos y tarifas 17/7 sobre subtotal original, financiado por el comercio como escenario propuesto. Coincide con el ejemplo RC14 Core v2 ($500, 10 %: cliente $485 antes de envío, comercio $365 antes de otros ajustes). No hay código publicado, canje, reserva, integración de checkout ni mutación Wallet. La política de financiación debe aprobarse antes de uso comercial.

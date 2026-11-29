@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import {api} from '../lib/api';
 import CreceCalculator from './CreceCalculator';
+import CreceCouponCalculator from './CreceCouponCalculator';
 import {CRECE_ACTIONS,creceDraftText,officialAssistanceLink,secondaryAssistanceLabel} from './creceTools';
 import {checkPublicStorefront,CRECE_QR_PNG,CRECE_PUBLIC_REVALIDATE_MS,
  mayShareStorefront,type StorePublication} from './crecePublication';
@@ -254,6 +255,7 @@ export default function MerchantCrece({restaurant,metrics,onNavigate}:{
   </section>
 
   <div id="crece-calculator"><CreceCalculator/></div>
+  <div id="crece-coupon-calculator"><CreceCouponCalculator/></div>
 
   <section className="crece-recommend" id="crece-recommend" aria-label="Consejos para mejorar tu comercio">
    <div className="crece-section-heading"><div><span className="crece-kicker">EL PASO QUE SIGUE</span>

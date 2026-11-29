@@ -38,3 +38,19 @@ export function creceMoney(minor:bigint):string{
   maximumFractionDigits:2
  }).format(Number(minor)/100);
 }
+
+/** Proposed merchant-funded coupon scenario. No persisted coupon or checkout. */
+export function creceCouponPreview(amount:unknown,percent:unknown){
+ const base=crecePricePreview(amount);
+ if(!base||typeof percent!=='string')return null;
+ const match=/^(0|[1-9]\d?)(?:\.(\d{1,2}))?$/.exec(percent.trim());
+ if(!match)return null;
+ const bps=BigInt(match[1])*100n+BigInt((match[2]??'').padEnd(2,'0')||'00');
+ if(bps<100n||bps>5000n)return null;
+ const discount=(base.itemSubtotalMinor*bps+5000n)/10000n;
+ if(discount===0n||discount>base.merchantBeforeAdjustmentsMinor)return null;
+ return Object.freeze({...base,discountMinor:discount,
+  customerAfterDiscountMinor:base.customerBeforeDeliveryMinor-discount,
+  merchantAfterDiscountMinor:base.merchantBeforeAdjustmentsMinor-discount,
+  published:false as const});
+}
