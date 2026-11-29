@@ -46,6 +46,22 @@ export const CRECE_ACTIONS:Readonly<Record<CreceBenefit['id'],CreceAction>>=Obje
 export const ASSISTED_BENEFITS=Object.freeze([
  'alta','fotos','kit','destacado','redes','comisiones','soporte'
 ]); // Also: kit is generated locally AND can be requested as human support.
+/** Secondary contact actions preserve the primary kit and calculator tools. */
+export function secondaryAssistanceLabel(benefitId:string):string|null{
+ return benefitId==='kit'?'Solicitar material al equipo':
+  benefitId==='comisiones'?'Solicitar asesoría de comisiones':null;
+}
+/** Accept only a verified-store-shaped link for the exact business. This
+ * does not replace the caller's independent catalog publication check. */
+export function safeDraftStorefront(raw:unknown,storeId:number):string|null{
+ if(typeof raw!=='string'||!Number.isSafeInteger(storeId)||storeId<=0)return null;
+ try{
+  const url=new URL(raw);
+  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||
+    url.pathname!=='/comercio/'+storeId)return null;
+  return url.href;
+ }catch{return null;}
+}
 export function unassignedCreceActions(){
  return CRECE_BENEFITS.filter(b=>!Object.hasOwn(CRECE_ACTIONS,b.id));
 }
@@ -73,12 +89,13 @@ export function creceDraftText(input:{
   !Number.isSafeInteger(input.storeId)||input.storeId<=0)return null;
  const name=input.storeName.replace(/[\r\n\t]/g,' ').trim().slice(0,100);
  if(name.length<2)return null;
+ const storefront=safeDraftStorefront(input.storefrontUrl,input.storeId);
  const productNames=(input.menu??[]).filter(m=>
-  typeof m.name==='string'&&m.name.trim()&&m.is_available===true)
+  m.restaurant_id===input.storeId&&typeof m.name==='string'&&m.name.trim()&&m.is_available===true)
   .slice(0,8).map(m=>'- '+m.name.replace(/[\r\n\t]/g,' ').slice(0,100));
  const examples:Record<string,string[]>={
   kit:['Texto para redes sociales:','Conoce '+name+' en Tala Eats.',
-   input.storefrontUrl?'Nuestro menú: '+input.storefrontUrl:
+   storefront?'Nuestro menú: '+storefront:
    'Enlace público no verificado; agregarlo después de revisar publicación.',
    'Usar solo fotografías de las que tengamos permiso.'],
   cupones:['Definir código, porcentaje o monto en pesos y caducidad.',

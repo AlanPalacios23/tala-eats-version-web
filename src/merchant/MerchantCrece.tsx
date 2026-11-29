@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import {api} from '../lib/api';
 import CreceCalculator from './CreceCalculator';
-import {CRECE_ACTIONS,creceDraftText,officialAssistanceLink} from './creceTools';
+import {CRECE_ACTIONS,creceDraftText,officialAssistanceLink,secondaryAssistanceLabel} from './creceTools';
 import {checkPublicStorefront,CRECE_QR_PNG,CRECE_PUBLIC_REVALIDATE_MS,
  mayShareStorefront,type StorePublication} from './crecePublication';
 import type {Restaurant} from '../lib/types';
@@ -30,7 +30,7 @@ export default function MerchantCrece({restaurant,metrics,onNavigate}:{
 }){
  const [filter,setFilter]=useState<Filter>('principal');
  const [expanded,setExpanded]=useState(false);
- const [qr,setQr]=useState<string|null>(null);
+ const [qrResult,setQrResult]=useState<{link:string;revision:number;data:string}|null>(null);
  const [feedback,setFeedback]=useState('');
  const [publication,setPublication]=useState<StorePublication>({
   id:null,status:'idle',revision:0
@@ -97,13 +97,16 @@ export default function MerchantCrece({restaurant,metrics,onNavigate}:{
  })?link:null;
  useEffect(()=>{
   let active=true;
-  setQr(null);
+  setQrResult(null);
   if(shareableLink)void import('qrcode')
    .then(module=>module.default.toDataURL(shareableLink,CRECE_QR_PNG))
-   .then(data=>{if(active)setQr(data);})
-   .catch(()=>{if(active)setQr(null);});
+   .then(data=>{if(active)setQrResult({link:shareableLink,revision:recheck,data});})
+   .catch(()=>{if(active)setQrResult(null);});
   return()=>{active=false;};
- },[shareableLink]);
+ },[shareableLink,recheck]);
+ // Do not render a previous store/revision's image even for one React frame.
+ const qr=shareableLink&&qrResult?.link===shareableLink&&qrResult.revision===recheck?
+  qrResult.data:null;
  const suggestions=creceAdvice(metrics);
  const checklist=merchantProfileChecklist(restaurant,Boolean(shareableLink));
  const completed=checklist.filter(s=>s.done).length;
@@ -117,6 +120,18 @@ export default function MerchantCrece({restaurant,metrics,onNavigate}:{
  };
  const shareText=shareableLink&&restaurant?.name?
   `Conoce ${restaurant.name} en Tala Eats: ${shareableLink}`:null;
+ const requestAssistance=(benefitId:string)=>{
+   const url=officialAssistanceLink(
+    import.meta.env.VITE_TALA_CRECE_WHATSAPP,benefitId,restaurant?.name
+   );
+   if(!url){
+    setFeedback('El contacto comercial oficial todavía no está configurado. Este servicio requiere aprobación del equipo.');
+    return;
+   }
+   window.open(url,'_blank','noopener,noreferrer');
+   setFeedback('Consulta abierta. El servicio se confirma solo tras la respuesta y aprobación del equipo.');
+   return;
+ };
  const actionFor=(benefitId:string)=>{
   const action=CRECE_ACTIONS[benefitId];
   if(!action){setFeedback('Este beneficio todavía no tiene una acción segura.');return;}
@@ -136,18 +151,7 @@ export default function MerchantCrece({restaurant,metrics,onNavigate}:{
     shareText:shareableLink,'Enlace verificado, listo para compartir.');
    return;
   }
-  if(action.kind==='assisted'){
-   const url=officialAssistanceLink(
-    import.meta.env.VITE_TALA_CRECE_WHATSAPP,benefitId,restaurant?.name
-   );
-   if(!url){
-    setFeedback('El contacto comercial oficial todavía no está configurado. Este servicio requiere aprobación del equipo.');
-    return;
-   }
-   window.open(url,'_blank','noopener,noreferrer');
-   setFeedback('Consulta abierta. El servicio se confirma solo tras la respuesta y aprobación del equipo.');
-   return;
-  }
+  if(action.kind==='assisted'){requestAssistance(benefitId);return;}
   if(action.kind==='draft'){
    const content=creceDraftText({
     benefitId,storeName:restaurant?.name||'',
@@ -277,6 +281,7 @@ export default function MerchantCrece({restaurant,metrics,onNavigate}:{
      <button className="crece-benefit-action" type="button" onClick={()=>actionFor(item.id)}>
        {CRECE_ACTIONS[item.id]?.label||'No disponible'} <ArrowRight size={15}/>
      </button>
+     {secondaryAssistanceLabel(item.id)&&<button className="crece-benefit-secondary" type="button" onClick={()=>requestAssistance(item.id)}>{secondaryAssistanceLabel(item.id)} <ArrowRight size={15}/></button>}
     </article>)}
    </div>
    {shown.length>9&&<button className="crece-more" type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>

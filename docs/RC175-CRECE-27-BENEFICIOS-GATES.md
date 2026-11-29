@@ -86,3 +86,8 @@ Protecciones:
 **Por validar antes del despliegue:** payload real de `/owner/orders`, volumen/latencia de Kali, sesión actual, Excel/Numbers iOS, conexión móvil intermitente y límites de memoria del teléfono. Guardar datos operativos en el dispositivo requiere protección por parte del propietario; los CSV no son documentos fiscales.
 
 [Core v2 PR #24](https://github.com/AlanPalacios23/Tala-Eats-NewBackend/pull/24) también refuerza la atención humana en LAB: la bandeja ADMIN de 7 beneficios asistidos ahora usa paginación por cursor y filtros de estado, y el propietario puede consultar una cronología de su solicitud sin acceder a información de otros negocios. **Sin interfaz HTTP LIVE todavía.**
+
+
+## RC178 — acciones asistidas completas y aislamiento del kit/QR (29/nov/2026)
+
+Los siete servicios asistidos tienen un camino de contacto comercial: kit y comisiones mantienen sus herramientas principales y añaden una segunda acción de consulta por WhatsApp oficial (sin número inventado). El kit filtra productos por ID exacto de tienda y descarta enlaces ajenos, inseguros o con parámetros. La imagen QR queda vinculada al enlace y revisión que la generaron, evitando mostrar el PNG anterior al cambiar de comercio o revalidar. Pruebas de regresión para contactos, enlace y productos ajenos. No cambia checkout, wallet ni producción; el contacto sigue siendo humano y no concede plazas. Los ocho borradores avanzados siguen sin publicación comercial.

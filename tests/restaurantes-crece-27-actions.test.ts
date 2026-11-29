@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {CRECE_BENEFITS} from '../src/merchant/creceContracts';
 import {CRECE_ACTIONS,creceDraftText,officialAssistanceLink,
- unassignedCreceActions} from '../src/merchant/creceTools';
+ unassignedCreceActions,secondaryAssistanceLabel,safeDraftStorefront} from '../src/merchant/creceTools';
 
 describe('Tala Eats Crece RC174: 27 benefit actions',()=>{
  it('every existing benefit has an intentional, non-inert action and one canonical ID',()=>{
@@ -42,6 +42,26 @@ describe('Tala Eats Crece RC174: 27 benefit actions',()=>{
    expect(text).toContain('Torta ahogada');
    expect(text).not.toContain('Plaza aprobada');
   }
+ });
+ it('provides secondary assisted contact for the launch kit and commission guidance',()=>{
+  expect(secondaryAssistanceLabel('kit')).toContain('equipo');
+  expect(secondaryAssistanceLabel('comisiones')).toContain('asesoría');
+  expect(secondaryAssistanceLabel('cupones')).toBeNull();
+  for(const benefit of ['kit','comisiones'])
+   expect(officialAssistanceLink('5213312345678',benefit,'Comedor Tala')).toContain('wa.me/');
+ });
+ it('never places another store catalog or unrelated URL in a local kit',()=>{
+  const draft=creceDraftText({benefitId:'kit',storeName:'Comedor Tala',storeId:7,
+   storefrontUrl:'https://clientes.test/comercio/8',
+   menu:[{id:8,restaurant_id:8,name:'Producto ajeno',price:'10',stock:1,is_available:true},
+    {id:7,restaurant_id:7,name:'Producto propio',price:'10',stock:1,is_available:true}]});
+  expect(draft).toContain('Producto propio');
+  expect(draft).not.toContain('Producto ajeno');
+  expect(draft).not.toContain('https://clientes.test/comercio/8');
+  expect(draft).toContain('Enlace público no verificado');
+  for(const url of ['javascript:alert(1)','http://clientes.test/comercio/7',
+   'https://clientes.test/comercio/7?redirect=x','https://a:b@clientes.test/comercio/7'])
+   expect(safeDraftStorefront(url,7)).toBeNull();
  });
  it('only exposes verified store URL in the kit; invalid IDs do not export',()=>{
   expect(creceDraftText({

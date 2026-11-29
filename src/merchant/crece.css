@@ -230,3 +230,5 @@
 .crece-benefit:has(.crece-benefit-action){display:flex;flex-direction:column}
 .crece-benefit .crece-benefit-action{margin-top:auto}
 #crece-calculator,#crece-recommend,#crece-share{scroll-margin-top:20px}
+
+.crece-benefit-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 10px;border:0;background:transparent;color:#a95823;font-size:11px;font-weight:700;text-align:center;cursor:pointer}.crece-benefit-secondary:focus-visible{outline:3px solid #efa96f;outline-offset:2px;border-radius:8px}
