@@ -99,6 +99,28 @@ describe('Tala Eats Crece: read-only, bounded merchant reporting',()=>{
    storeId:7,maxPages:21,fetchPage:async()=>[]
   })).rejects.toThrow('CRECE_REPORT_LIMIT_INVALID');
  });
+ it('rejects coerced money, non-string enums and unsafe aggregate quantities',async()=>{
+  const invalidRows=[
+   ...['',' ','0x10','1e2','1.001','-0.01','Infinity','90071992547409.92'].map(total=>({...order(1),total})),
+   {...order(1),order_type:['pickup']},
+   {...order(1),payment_method:['cash']},
+   {...order(1),payment_status:''},
+   {...order(1),status:'=1+1'},
+   {...order(1),items:[{name_snapshot:'A',quantity:Number.MAX_SAFE_INTEGER},{name_snapshot:'B',quantity:1}]}
+  ];
+  for(const row of invalidRows){
+   await expect(fetchCreceOrderReport({storeId:7,fetchPage:async()=>[row]}))
+    .rejects.toThrow('CRECE_REPORT_RESPONSE_INVALID');
+  }
+ });
+ it('accepts ordinary decimal amounts and normalizes numeric API totals to strings',async()=>{
+  const result=await fetchCreceOrderReport({
+   storeId:7,fetchPage:async()=>[
+    {...order(1),total:0},{...order(2),total:109.9},{...order(3),total:'109.90'}
+   ]
+  });
+  expect(result.orders.map(o=>o.total)).toEqual(['0','109.9','109.90']);
+ });
  it('aborts without exporting a partial response or fetching further pages',async()=>{
   const controller=new AbortController();
   let calls=0;

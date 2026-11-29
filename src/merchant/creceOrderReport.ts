@@ -15,6 +15,33 @@ export type CreceOrderReport=Readonly<{
 function invalid(code:string):never{
  throw new Error(code);
 }
+// Reject coerced money: Number() accepts blank strings, hexadecimal and
+// scientific notation. Preserve exact decimal values within safe centavos.
+function validTotal(value:unknown):boolean{
+ if(typeof value!=='string'&&typeof value!=='number')return false;
+ if(typeof value==='number'&&!Number.isFinite(value))return false;
+ const decimal=String(value);
+ if(decimal.length>20||!/^\d+(?:\.\d{1,2})?$/.test(decimal))return false;
+ const [whole,fraction='']=decimal.split('.');
+ const cents=BigInt(whole)*100n+BigInt(fraction.padEnd(2,'0'));
+ return cents<=BigInt(Number.MAX_SAFE_INTEGER);
+}
+function validStatus(value:unknown):value is string{
+ return typeof value==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(value);
+}
+function validItems(value:unknown):boolean{
+ if(value==null)return true;
+ if(!Array.isArray(value))return false;
+ let quantity=0;
+ for(const item of value){
+  if(!item||typeof item!=='object'||Array.isArray(item)||
+   typeof item.name_snapshot!=='string'||
+   !Number.isSafeInteger(item.quantity)||item.quantity<0)return false;
+  quantity+=item.quantity;
+  if(!Number.isSafeInteger(quantity))return false;
+ }
+ return true;
+}
 function validOrder(row:unknown,storeId:number):row is Order{
  if(!row||typeof row!=='object'||Array.isArray(row))return false;
  const order=row as Record<string,unknown>;
@@ -22,19 +49,12 @@ function validOrder(row:unknown,storeId:number):row is Order{
    order.restaurant_id!==storeId||
    typeof order.created_at!=='string'||
    !Number.isFinite(Date.parse(order.created_at))||
-   typeof order.status!=='string'||!order.status.trim()||
-   !['pickup','delivery'].includes(String(order.order_type))||
-   !['cash','stripe'].includes(String(order.payment_method))||
-   typeof order.payment_status!=='string'||
-   (typeof order.total!=='string'&&typeof order.total!=='number')||
-   !Number.isFinite(Number(order.total))||
-   Number(order.total)<0)return false;
- const items=order.items;
- return items==null||(Array.isArray(items)&&items.every(item=>
-  item&&typeof item==='object'&&
-  typeof item.name_snapshot==='string'&&
-  Number.isSafeInteger(item.quantity)&&item.quantity>=0
- ));
+   !validStatus(order.status)||
+   (order.order_type!=='pickup'&&order.order_type!=='delivery')||
+   (order.payment_method!=='cash'&&order.payment_method!=='stripe')||
+   !validStatus(order.payment_status)||
+   !validTotal(order.total))return false;
+ return validItems(order.items);
 }
 
 export async function fetchCreceOrderReport(input:{
@@ -72,7 +92,7 @@ export async function fetchCreceOrderReport(input:{
     id:row.id,restaurant_id:row.restaurant_id,
     status:row.status,created_at:row.created_at,
     order_type:row.order_type,payment_method:row.payment_method,
-    payment_status:row.payment_status,total:row.total,
+    payment_status:row.payment_status,total:String(row.total),
     items:Array.isArray(row.items)?row.items.map(item=>({
      name_snapshot:'',quantity:item.quantity,unit_price:'0'
     })):[]
