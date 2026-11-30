@@ -290,6 +290,6 @@ export default function MerchantCrece({restaurant,metrics,onNavigate}:{
     {expanded?'Ver menos':`Ver ${shown.length-9} beneficios más`} <ChevronDown className={expanded?'crece-flip':''} size={16}/>
    </button>}
   </section>
-  <footer className="crece-footer-note"><ShieldCheck size={19}/><p>Los cobros, comisiones, descuentos, retiros y estados de pago son responsabilidad del backend. Este programa no modifica precios, wallets, permisos, facturas ni condiciones de pedidos anteriores. La tarifa de servicio al cliente estándar es 7 %, informada en checkout.</p></footer>
+  <footer className="crece-footer-note"><ShieldCheck size={19}/><p>Los cobros, comisiones, descuentos, retiros y estados de pago son responsabilidad del backend. Este programa no modifica precios, wallets, permisos, facturas ni condiciones de pedidos anteriores. La tarifa de servicio al cliente estándar es 7 % con máximo de $25 MXN, informada en checkout.</p></footer>
  </section>;
 }

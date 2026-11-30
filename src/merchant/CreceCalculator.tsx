@@ -23,7 +23,7 @@ export default function CreceCalculator(){
     </div>
     <p id="crece-example-instructions">Escribe un importe positivo, por ejemplo 250.00, con máximo dos decimales.</p>
     <div className="crece-calculator-policy"><ShieldCheck size={17}/>
-     <span>17 % de comisión sobre productos, 7 % de servicio al cliente y 0 % sobre propinas. Sin cargo fijo mensual en la propuesta del piloto.</span>
+     <span>17 % de comisión sobre productos, 7 % de servicio al cliente (máximo $25 MXN) y 0 % sobre propinas. Sin cargo fijo mensual en la propuesta del piloto.</span>
     </div>
    </div>
    <div className="crece-calculator-results" aria-live="polite">
@@ -31,7 +31,7 @@ export default function CreceCalculator(){
      <div><span>Comisión al comercio (17 %)</span><strong>−{creceMoney(quote.merchantCommissionMinor)}</strong></div>
      <div className="crece-calculator-total"><span>Importe del comercio antes de ajustes</span>
       <strong>{creceMoney(quote.merchantBeforeAdjustmentsMinor)}</strong></div>
-     <div><span>Servicio al cliente (7 %, adicional)</span><strong>{creceMoney(quote.customerServiceMinor)}</strong></div>
+     <div><span>Servicio al cliente (7 %, máximo $25)</span><strong>{creceMoney(quote.customerServiceMinor)}</strong></div>
      <div><span>Importe referencial al cliente sin envío</span><strong>{creceMoney(quote.customerBeforeDeliveryMinor)}</strong></div>
     </>:<p className="crece-calculator-error" role="status">Introduce un importe válido para calcular el ejemplo. Ningún cargo se ha generado.</p>}
    </div>

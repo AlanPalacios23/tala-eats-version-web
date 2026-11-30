@@ -146,7 +146,7 @@ export function merchantProfileChecklist(owner:{
  */
 export const CRECE_FAQ:ReadonlyArray<Readonly<{id:string;question:string;answer:string}>>=[
  {id:'precio',question:'¿Cuánto cuesta afiliar mi negocio?',
-  answer:'La propuesta inicial contempla alta y mensualidad fija de $0 MXN. La comisión estándar propuesta es 17 % sobre los productos vendidos. El cliente paga por separado una tarifa de servicio del 7 %, además del envío que corresponda. Las condiciones finales se explican y aceptan por escrito.'},
+  answer:'La propuesta inicial contempla alta y mensualidad fija de $0 MXN. La comisión estándar propuesta es 17 % sobre los productos vendidos. El cliente paga por separado una tarifa de servicio del 7 % con máximo de $25 MXN, además del envío que corresponda. Las condiciones finales se explican y aceptan por escrito.'},
  {id:'exclusividad',question:'¿Debo vender exclusivamente por Tala Eats?',
   answer:'No planteamos exclusividad obligatoria en el programa inicial. Puedes seguir usando otros canales; las condiciones definitivas se establecen en el convenio.'},
  {id:'ventas',question:'¿Tala Eats garantiza que recibiré pedidos?',

@@ -12,9 +12,9 @@ describe('Crece — financial transparency in exact integer centavos',()=>{
   expect(q!.customerBeforeDeliveryMinor).toBe(26750n);
   expect(CRECE_PRICING.tipCommissionBps).toBe(0n);
  });
- it('does not cap the 7% service fee and uses M1 half-up centavo rounding',()=>{
+ it('caps the 7% service fee at 2500 centavos and uses M1 half-up centavo rounding',()=>{
   const fiveHundred=crecePricePreview('500');
-  expect(fiveHundred?.customerServiceMinor).toBe(3500n);
+  expect(fiveHundred?.customerServiceMinor).toBe(2500n);
   expect(fiveHundred?.merchantCommissionMinor).toBe(8500n);
   const rounding=crecePricePreview('10.03');
   expect(rounding?.itemSubtotalMinor).toBe(1003n);
@@ -34,8 +34,8 @@ describe('Crece — financial transparency in exact integer centavos',()=>{
   expect(small?.customerServiceMinor).toBe(0n);
   const large=crecePricePreview('999999.99');
   expect(large).not.toBeNull();
-  expect(large!.customerServiceMinor).toBe(7000000n);
-  expect(creceMoney(large!.customerBeforeDeliveryMinor)).toContain('1,069,999.99');
+  expect(large!.customerServiceMinor).toBe(2500n);
+  expect(creceMoney(large!.customerBeforeDeliveryMinor)).toContain('1,000,024.99');
  });
  it('does not allow arbitrary unsafe amounts to be formatted',()=>{
   expect(()=>creceMoney(-1n)).toThrow('CRECE_MONEY_RANGE_INVALID');
@@ -49,8 +49,8 @@ describe('Crece coupon planning uses the platform-funded base',()=>{
   expect(q?.discountMinor).toBe(5000n);
   expect(q?.merchantAfterDiscountMinor).toBe(41500n);
   expect(q?.platformSubsidyMinor).toBe(5000n);
-  expect(q?.platformNetMinor).toBe(7000n);
-  expect(q?.customerAfterDiscountMinor).toBe(48500n);
+  expect(q?.platformNetMinor).toBe(6000n);
+  expect(q?.customerAfterDiscountMinor).toBe(47500n);
   expect(q?.published).toBe(false);
  });
  it('supports fractional percentages and fails closed on invalid amounts',()=>{
@@ -65,7 +65,13 @@ describe('Crece coupon planning uses the platform-funded base',()=>{
 it('preserves seller payable even if the promotion exceeds platform margin',()=>{
  const q=creceCouponPreview('500','50');
  expect(q?.merchantAfterDiscountMinor).toBe(41500n);
- expect(q?.platformNetMinor).toBe(-13000n);
- expect(q?.additionalPlatformFundingMinor).toBe(13000n);
- expect(q?.customerAfterDiscountMinor).toBe(28500n);
+ expect(q?.platformNetMinor).toBe(-14000n);
+ expect(q?.additionalPlatformFundingMinor).toBe(14000n);
+ expect(q?.customerAfterDiscountMinor).toBe(27500n);
+});
+
+it('matches integer rounding at the $25 cap boundary',()=>{
+ expect(crecePricePreview('357.07')?.customerServiceMinor).toBe(2499n);
+ expect(crecePricePreview('357.08')?.customerServiceMinor).toBe(2500n);
+ expect(crecePricePreview('10000')?.customerServiceMinor).toBe(2500n);
 });

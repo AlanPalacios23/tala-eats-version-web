@@ -19,7 +19,7 @@ export default function CreceCouponCalculator(){
     <label htmlFor="crece-coupon-percent">Descuento financiado por Tala Eats (1–50 %)</label>
     <div className="crece-calculator-input-field"><input id="crece-coupon-percent" value={percent}
      onChange={e=>setPercent(e.target.value)} inputMode="decimal" maxLength={5} autoComplete="off"/><span>%</span></div>
-    <p>Tala Eats financia el descuento. Las tarifas 17 % / 7 % se calculan sobre el subtotal original y tu negocio conserva el mismo importe que sin promoción.</p>
+    <p>Tala Eats financia el descuento. Las tarifas 17 % / 7 % (servicio máximo $25 MXN) se calculan sobre el subtotal original y tu negocio conserva el mismo importe que sin promoción.</p>
    </div>
    <div className="crece-calculator-results" aria-live="polite">{result?<><div><span>Descuento</span><strong>−{creceMoney(result.discountMinor)}</strong></div>
     <div><span>Comisión del comercio</span><strong>{creceMoney(result.merchantCommissionMinor)}</strong></div>

@@ -5,8 +5,9 @@
 export const CRECE_PRICING=Object.freeze({
  merchantCommissionBps:1700n,
  customerServiceBps:700n,
+ customerServiceCapMinor:2500n,
  tipCommissionBps:0n,
- version:'crece-estimator-v1'
+ version:'crece-estimator-v2'
 });
 export type CrecePricePreview=Readonly<{
  itemSubtotalMinor:bigint;merchantCommissionMinor:bigint;
@@ -22,7 +23,8 @@ export function crecePricePreview(raw:unknown):CrecePricePreview|null{
  if(minor<=0n)return null;
  const bps=(value:bigint,rate:bigint)=>(value*rate+5000n)/10000n;
  const commission=bps(minor,CRECE_PRICING.merchantCommissionBps);
- const service=bps(minor,CRECE_PRICING.customerServiceBps);
+ const uncappedService=bps(minor,CRECE_PRICING.customerServiceBps);
+ const service=uncappedService>CRECE_PRICING.customerServiceCapMinor?CRECE_PRICING.customerServiceCapMinor:uncappedService;
  return Object.freeze({
   itemSubtotalMinor:minor,
   merchantCommissionMinor:commission,

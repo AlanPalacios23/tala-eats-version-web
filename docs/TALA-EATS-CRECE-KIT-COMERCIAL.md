@@ -26,7 +26,7 @@ No ofrecer «ventas seguras», «retiros inmediatos» o «publicidad gratis ilim
 | Alta | $0 MXN |
 | Mensualidad fija | $0 MXN |
 | Comisión comercio | 17 % sobre precio de productos, según política vigente |
-| Servicio al cliente | 7 % sin tope fijo sobre productos, informado en checkout |
+| Servicio al cliente | 7 % con máximo $25 MXN sobre productos, informado en checkout |
 | Propinas | 0 % de comisión |
 | Exclusividad | No obligatoria |
 | Fotos originales | Hasta 10 por fundador, coordinadas |
@@ -34,7 +34,7 @@ No ofrecer «ventas seguras», «retiros inmediatos» o «publicidad gratis ilim
 | Soporte de arranque | Capacitación y seguimiento, según agenda |
 | Cupo | Plazas confirmadas exclusivamente por ADMIN con convenio y validación |
 
-No ofrecer «comisión 0%» ni 30 días de promociones activadas antes de aprobar presupuesto y reglas. El **simulador informativo de comisiones** muestra 17% al comercio y 7% adicional al cliente, con redondeo en centavos y sin afirmar saldos definitivos, liquidez, retiro o impuestos. El mecanismo de cobro real sigue sujeto a validación end-to-end con el backend.
+No ofrecer «comisión 0%» ni 30 días de promociones activadas antes de aprobar presupuesto y reglas. El **simulador informativo de comisiones** muestra 17% al comercio y 7% adicional al cliente (máximo $25 MXN), con redondeo en centavos y sin afirmar saldos definitivos, liquidez, retiro o impuestos. El mecanismo de cobro real sigue sujeto a validación end-to-end con el backend.
 
 ## 4. Primer contacto (WhatsApp o DM)
 
@@ -95,7 +95,7 @@ No publicar cifras de comercios afiliados, fechas de entrega ni promociones hast
 - [ ] Comercio manifiesta interés y autoriza continuar
 - [ ] Se proporciona aviso de privacidad y términos disponibles
 - [ ] El dueño o representante confirma identidad y datos necesarios
-- [ ] Se presentan 17% de comisión, 7% de servicio de cliente, otras tarifas según caso y reglas de descuentos
+- [ ] Se presentan 17% de comisión, 7% de servicio de cliente (máximo $25 MXN), otras tarifas según caso y reglas de descuentos
 - [ ] Se acuerdan métodos de cobro y calendario de liquidación solo cuando estén confirmados
 - [ ] Negocio revisa catálogo y precios (sin precios inventados)
 - [ ] Fotografías con autorización expresa
@@ -142,3 +142,6 @@ Abre el portal informativo Tala Eats Crece desde la pantalla de acceso a Restaur
 Aclara siempre que estas cifras son **ilustrativas**, no el saldo de Stripe ni el precio contractual definitivo: puede haber impuestos, descuentos, reembolsos, envío y reglas específicas de liquidación. El backend es quien debe emitir la cotización final versionada del pedido.
 
 El programa incluye ocho preguntas frecuentes que cubren los temores comerciales habituales. La ruta compartible es una consulta `?vista=crece` sobre la URL del **portal dedicado de Restaurantes**. No compartir un enlace hasta haber probado el dominio y la página pública en el navegador real.
+
+
+Actualización 30-nov-2026: el simulador informativo refleja Core v2 v4 (17% comercio, 7% servicio con máximo $25 MXN, propinas íntegras). No altera cobros ni pedidos históricos. El checkout real depende de la política devuelta por el backend; no desplegar hasta sincronizar las aplicaciones comerciales.
