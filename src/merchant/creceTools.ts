@@ -99,7 +99,7 @@ export function creceDraftText(input:{
    'Enlace público no verificado; agregarlo después de revisar publicación.',
    'Usar solo fotografías de las que tengamos permiso.'],
   cupones:['Definir código, porcentaje o monto en pesos y caducidad.',
-   'Definir quién financia el descuento y cuántos usos permite.',
+   'Tala Eats financia el descuento; definir presupuesto autorizado y máximo de usos.',
    'No publicar hasta contar con backend de cupones, reembolso y autorización.'],
   temporadas:['Definir fecha, inventario, responsable y presupuesto de difusión.',
    'Aprobar el material antes de enviarlo. No hay campaña activada.'],

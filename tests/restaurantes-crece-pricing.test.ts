@@ -43,11 +43,13 @@ describe('Crece — financial transparency in exact integer centavos',()=>{
  });
 });
 
-describe('Crece coupon planning uses the proposed merchant-funded base',()=>{
+describe('Crece coupon planning uses the platform-funded base',()=>{
  it('matches backend preview for a 500 peso sale at ten percent',()=>{
   const q=creceCouponPreview('500','10');
   expect(q?.discountMinor).toBe(5000n);
-  expect(q?.merchantAfterDiscountMinor).toBe(36500n);
+  expect(q?.merchantAfterDiscountMinor).toBe(41500n);
+  expect(q?.platformSubsidyMinor).toBe(5000n);
+  expect(q?.platformNetMinor).toBe(7000n);
   expect(q?.customerAfterDiscountMinor).toBe(48500n);
   expect(q?.published).toBe(false);
  });
@@ -58,4 +60,12 @@ describe('Crece coupon planning uses the proposed merchant-funded base',()=>{
   expect(creceCouponPreview('0.01','10')).toBeNull();
   expect(creceCouponPreview('','10')).toBeNull();
  });
+});
+
+it('preserves seller payable even if the promotion exceeds platform margin',()=>{
+ const q=creceCouponPreview('500','50');
+ expect(q?.merchantAfterDiscountMinor).toBe(41500n);
+ expect(q?.platformNetMinor).toBe(-13000n);
+ expect(q?.additionalPlatformFundingMinor).toBe(13000n);
+ expect(q?.customerAfterDiscountMinor).toBe(28500n);
 });

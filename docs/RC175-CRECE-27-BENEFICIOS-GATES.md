@@ -96,3 +96,8 @@ Los siete servicios asistidos tienen un camino de contacto comercial: kit y comi
 ## RC179 — planeación económica de cupones (29/nov/2026)
 
 Simulador local de descuento entre 1 y 50 % con centavos exactos y tarifas 17/7 sobre subtotal original, financiado por el comercio como escenario propuesto. Coincide con el ejemplo RC14 Core v2 ($500, 10 %: cliente $485 antes de envío, comercio $365 antes de otros ajustes). No hay código publicado, canje, reserva, integración de checkout ni mutación Wallet. La política de financiación debe aprobarse antes de uso comercial.
+
+
+## RC180 — promociones financiadas por Tala Eats
+
+Sustituye el escenario de financiación por comercio de RC179. El negocio recibe el importe ordinario sobre el subtotal original, después de comisión 17%; el cliente conserva servicio 7% sobre el mismo subtotal. La PWA muestra subsidio de Tala Eats y financiación adicional cuando excede su margen. No hay activación de promociones sin presupuesto, checkout y conciliación aprobados. Pruebas de $500 al 10% y al 50% preservan $415 para el comercio.

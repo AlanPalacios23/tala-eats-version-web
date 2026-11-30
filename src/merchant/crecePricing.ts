@@ -39,7 +39,7 @@ export function creceMoney(minor:bigint):string{
  }).format(Number(minor)/100);
 }
 
-/** Proposed merchant-funded coupon scenario. No persisted coupon or checkout. */
+/** Platform-funded coupon scenario. No persisted coupon or checkout. */
 export function creceCouponPreview(amount:unknown,percent:unknown){
  const base=crecePricePreview(amount);
  if(!base||typeof percent!=='string')return null;
@@ -48,9 +48,12 @@ export function creceCouponPreview(amount:unknown,percent:unknown){
  const bps=BigInt(match[1])*100n+BigInt((match[2]??'').padEnd(2,'0')||'00');
  if(bps<100n||bps>5000n)return null;
  const discount=(base.itemSubtotalMinor*bps+5000n)/10000n;
- if(discount===0n||discount>base.merchantBeforeAdjustmentsMinor)return null;
+ if(discount===0n)return null;
+ const platformNet=base.merchantCommissionMinor+base.customerServiceMinor-discount;
  return Object.freeze({...base,discountMinor:discount,
   customerAfterDiscountMinor:base.customerBeforeDeliveryMinor-discount,
-  merchantAfterDiscountMinor:base.merchantBeforeAdjustmentsMinor-discount,
+  merchantAfterDiscountMinor:base.merchantBeforeAdjustmentsMinor,
+  platformSubsidyMinor:discount,platformNetMinor:platformNet,
+  additionalPlatformFundingMinor:platformNet<0n?-platformNet:0n,
   published:false as const});
 }
