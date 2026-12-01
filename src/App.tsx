@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bike, CheckCircle2, ChefHat, Clock3, Coffee, Compass, LogIn, LogOut, MapPin, Menu, Minus, Package, Plus, RefreshCw, Search, ShieldCheck, ShoppingBag, ShoppingCart, Store, UserRound, WifiOff, X } from 'lucide-react';
 import { api, ApiError, isDriverRole, isMerchantRole, pesos, safeImage } from './lib/api';
-import { EMPTY_CART, addItem, basketTotal, lineItems, updateQuantity } from './lib/cart';
+import { EMPTY_CART, addItem, basketTotal, lineItems, updateQuantity, validatePickupServiceQuote } from './lib/cart';
 import type { Cart } from './lib/cart';
 import { useSession } from './lib/session';
 import type { MenuItem, Order, Restaurant } from './lib/types';
@@ -210,11 +210,20 @@ function CartPage({cart,setCart}:{cart:Cart;setCart:(v:Cart)=>void}){
  const [reference,setReference]=useState<string|null>(null);
  const items=useMemo(()=>lineItems(cart),[cart]);
  const detail=useLoad(()=>cart.restaurantId?api.restaurant(cart.restaurantId):Promise.reject(Error('Carrito vacío')),[cart.restaurantId]);
- const quote=useLoad(()=>cart.restaurantId&&items.length&&user?api.quote(cart.restaurantId,items):Promise.reject(Error('Inicia sesión y agrega productos para obtener una cotización real.')),[cart.restaurantId,JSON.stringify(items),user?.id]);
+ const quoteKey=JSON.stringify([cart.restaurantId,items,user?.id]);
+ const quote=useLoad(async()=>{
+  if(!cart.restaurantId||!items.length||!user)throw Error('Inicia sesión y agrega productos para obtener una cotización real.');
+  return {key:quoteKey,...validatePickupServiceQuote(await api.quote(cart.restaurantId,items))};
+ },[quoteKey]);
+ const confirmed=quote.value?.key===quoteKey&&!quote.loading?quote.value:null;
  const methods=useLoad(()=>user?api.paymentOptions():Promise.reject(Error('Inicia sesión para ver medios de pago.')),[user?.id]);
  const cash=methods.value?.methods?.find(m=>m.id==='cash')?.enabled===true;
- const canCheckout=Boolean(cart.restaurantId&&items.length&&user?.role==='customer'&&quote.value&&cash&&detail.value?.is_open&&detail.value?.pickup_enabled);
+ const canCheckout=Boolean(cart.restaurantId&&items.length&&user?.role==='customer'&&confirmed&&cash&&detail.value?.is_open&&detail.value?.pickup_enabled);
  async function submit(){if(!canCheckout||!cart.restaurantId)return;setBusy(true);setError('');
+  try{
+   const fresh=validatePickupServiceQuote(await api.quote(cart.restaurantId,items));
+   if(!confirmed||fresh.subtotalMinor!==confirmed.subtotalMinor||fresh.serviceFeeMinor!==confirmed.serviceFeeMinor||fresh.totalMinor!==confirmed.totalMinor){quote.refresh();setError('El precio cambió. Revisa la nueva cotización antes de confirmar.');setBusy(false);return;}
+  }catch(err){setError(err instanceof Error?err.message:'No se pudo verificar la tarifa.');setBusy(false);quote.refresh();return;}
   const ref=reference??crypto.randomUUID().replace(/-/g,'');setReference(ref);
   try{const order=await api.placeCashPickup(cart.restaurantId,items,ref,notes);setResult(order);setCart(EMPTY_CART);setReference(null);}
   catch(err){
@@ -225,8 +234,8 @@ function CartPage({cart,setCart}:{cart:Cart;setCart:(v:Cart)=>void}){
  }
  if(result)return <div className="container page"><EmptyState icon={<CheckCircle2 size={34}/>} title={'Pedido #'+result.id+' recibido'} description="Tu solicitud se guardó en el servidor. Consulta el estado antes de pasar a recogerlo." action={<Link className="btn primary" to="/pedidos">Ver mis pedidos</Link>}/></div>;
  return <div className="container page"><Link to="/clientes" className="back-link"><ArrowLeft size={18}/> Seguir explorando</Link><SectionTitle eyebrow="TU ELECCIÓN" title="Tu carrito" description="Confirma los productos antes de realizar el pedido."/>
- {!cart.entries.length?<EmptyState icon={<ShoppingCart size={32}/>} title="Tu carrito está vacío" description="Descubre algo delicioso y agrégalo aquí." action={<Link to="/clientes" className="btn primary">Ver comercios</Link>}/>:<div className="cart-layout"><div className="cart-items"><h3>{detail.value?.name||'Productos elegidos'}</h3>{cart.entries.map(e=><div key={e.item.id} className="cart-line"><div className="cart-icon">🍽️</div><div><strong>{e.item.name}</strong><small>{pesos(e.item.price)} por unidad</small></div><div className="qty"><button onClick={()=>setCart(updateQuantity(cart,e.item.id,-1))} aria-label="Quitar uno"><Minus size={15}/></button><b>{e.quantity}</b><button onClick={()=>setCart(updateQuantity(cart,e.item.id,1))} aria-label="Agregar uno"><Plus size={15}/></button></div></div>)}<label className="note-field">Notas para el restaurante<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Ej. Sin cebolla..." rows={3}/></label></div><aside className="summary-card"><h3>Resumen de pedido</h3><p className="summary-line">Productos <strong>{pesos(basketTotal(cart))}</strong></p><p className="summary-line">Servicio y total <span>Calculados por el servidor</span></p><hr/>
- {quote.loading?<p className="muted">Consultando el precio real…</p>:quote.error?<Alert>{quote.error}</Alert>:quote.value?<div className="summary-total"><span>Total confirmado</span><strong>{pesos(quote.value.total)}</strong></div>:null}
+ {!cart.entries.length?<EmptyState icon={<ShoppingCart size={32}/>} title="Tu carrito está vacío" description="Descubre algo delicioso y agrégalo aquí." action={<Link to="/clientes" className="btn primary">Ver comercios</Link>}/>:<div className="cart-layout"><div className="cart-items"><h3>{detail.value?.name||'Productos elegidos'}</h3>{cart.entries.map(e=><div key={e.item.id} className="cart-line"><div className="cart-icon">🍽️</div><div><strong>{e.item.name}</strong><small>{pesos(e.item.price)} por unidad</small></div><div className="qty"><button onClick={()=>setCart(updateQuantity(cart,e.item.id,-1))} aria-label="Quitar uno"><Minus size={15}/></button><b>{e.quantity}</b><button onClick={()=>setCart(updateQuantity(cart,e.item.id,1))} aria-label="Agregar uno"><Plus size={15}/></button></div></div>)}<label className="note-field">Notas para el restaurante<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Ej. Sin cebolla..." rows={3}/></label></div><aside className="summary-card"><h3>Resumen de pedido</h3><p className="summary-line">Productos <strong>{pesos(confirmed?confirmed.subtotalMinor/100:basketTotal(cart))}</strong></p><p className="summary-line">Tarifa de servicio <strong>{confirmed?pesos(confirmed.serviceFeeMinor/100):"Por confirmar"}</strong></p><p className="fineprint">7 % de los productos, máximo $25 MXN por pedido. Sin cargo por usar o abrir la app.</p><p className="summary-line">Envío (recoger) <strong>{pesos(0)}</strong></p><hr/>
+ {quote.loading?<p className="muted">Consultando el precio real…</p>:quote.error?<Alert>{quote.error}</Alert>:confirmed?<div className="summary-total"><span>Total cotizado</span><strong>{pesos(confirmed.totalMinor/100)}</strong></div>:null}
  <div className="choice-note"><ShoppingBag size={19}/><div><strong>Recoger en el negocio</strong><span>Sin servicio de repartidor en esta versión LIVE.</span></div></div>
  {!user?<Link to="/acceso" state={{from:'/carrito'}} className="btn primary full">Entrar para pedir</Link>:user.role!=='customer'?<Alert kind="info">El pedido debe realizarse con una cuenta de cliente.</Alert>:<><div className="payment-choice">{methods.loading?'Cargando medios de pago…':<><span className="payment-radio">●</span><div><strong>Efectivo al recoger</strong><small>{cash?'Disponible según validación del restaurante':'No disponible por ahora'}</small></div></>}</div><p className="fineprint">La tarjeta requiere un flujo web Stripe verificado; no está habilitada en este MVP.</p><button className="btn primary full" disabled={busy||!canCheckout} onClick={()=>void submit()}>{busy?'Confirmando...':'Confirmar pedido'} <ArrowRight size={18}/></button></>}
  {error&&<Alert>{error}</Alert>}

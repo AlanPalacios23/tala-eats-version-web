@@ -19,3 +19,28 @@ export function lineItems(cart:Cart) {
  return cart.entries.map(e=>({menu_item_id:e.item.id,quantity:e.quantity,options:'' as const}));
 }
 export function basketTotal(cart:Cart):number { return cart.entries.reduce((sum,e)=>sum+e.quantity*Number(e.item.price),0); }
+
+/** Core v2 v4 customer-visible quote. Integer cents, no client price authority.
+ * Current web checkout is pickup, cash, without promotions or tips.
+ */
+function exactCents(value:unknown):number|null{
+ if(typeof value!=='string'&&typeof value!=='number')return null;
+ const s=String(value);
+ if(!/^\d{1,9}(?:\.\d{1,2})?$/.test(s))return null;
+ const [whole,part='']=s.split('.');
+ return Number(whole)*100+Number(part.padEnd(2,'0'));
+}
+export function serviceFeePreviewMinor(subtotalMinor:number):number{
+ if(!Number.isSafeInteger(subtotalMinor)||subtotalMinor<0||subtotalMinor>99999999999)throw Error('Subtotal inválido');
+ return Math.min(2500,Math.floor((subtotalMinor*7+50)/100));
+}
+export function validatePickupServiceQuote(quote:unknown){
+ if(!quote||typeof quote!=='object'||Array.isArray(quote))throw Error('Cotización inválida.');
+ const q=quote as Record<string,unknown>;
+ const subtotal=exactCents(q.subtotal),fee=exactCents(q.service_fee),total=exactCents(q.total);
+ if(subtotal===null||subtotal<=0||fee===null||total===null||fee!==serviceFeePreviewMinor(subtotal)||total!==subtotal+fee||
+    (q.currency!==undefined&&q.currency!=='MXN')||(q.delivery_fee!==undefined&&exactCents(q.delivery_fee)!==0)||
+    (q.tip!==undefined&&exactCents(q.tip)!==0))
+  throw Error('La tarifa o el total no coinciden con la política de servicio (7%, máximo $25 MXN). Actualiza la cotización.');
+ return {subtotalMinor:subtotal,serviceFeeMinor:fee,totalMinor:total};
+}
