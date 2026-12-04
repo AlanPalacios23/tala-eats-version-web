@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bike, CheckCircle2, ChefHat, Clock3, Coffee, Compass, LogIn, LogOut, MapPin, Menu, Minus, Package, Plus, RefreshCw, Search, ShieldCheck, ShoppingBag, ShoppingCart, Store, UserRound, WifiOff, X } from 'lucide-react';
 import { api, ApiError, isDriverRole, isMerchantRole, pesos, safeImage } from './lib/api';
-import { EMPTY_CART, addItem, basketTotal, lineItems, updateQuantity } from './lib/cart';
+import { EMPTY_CART, addItem, basketTotal, lineItems, updateQuantity, validatePickupServiceQuote } from './lib/cart';
 import type { Cart } from './lib/cart';
 import { useSession } from './lib/session';
-import type { MenuItem, Order } from './lib/types';
+import type { MenuItem, Order, Restaurant } from './lib/types';
+import {PUBLIC_DIRECTORY_PAGE_SIZE,joinRestaurantPages,
+ filterRestaurantDirectory,nextDirectoryOffset,
+ hasNewDirectoryEntries} from './lib/catalogPagination';
 import MerchantWorkspace from './merchant/MerchantWorkspace';
 
 type AsyncState<T>={value:T|null;loading:boolean;error:string};
@@ -96,16 +99,70 @@ function PortalLanding(){
 function Home(){
  const {value:restaurants,loading,error,refresh}=useLoad(()=>api.restaurants(),[]);
  const [search,setSearch]=useState('');
- const filtered=useMemo(()=>restaurants?.filter(r=>(r.name+' '+(r.cuisine??'')+' '+(r.description??'')).toLowerCase().includes(search.trim().toLowerCase()))??[],[restaurants,search]);
+ const [extra,setExtra]=useState<Restaurant[]>([]);
+ const [hasMore,setHasMore]=useState(false);
+ const [busyMore,setBusyMore]=useState(false);
+ const [moreError,setMoreError]=useState('');
+ const loadingController=useRef<AbortController|null>(null);
+ useEffect(()=>{
+  loadingController.current?.abort();
+  loadingController.current=null;
+  setExtra([]);
+  setBusyMore(false);
+  setMoreError('');
+  setHasMore(Array.isArray(restaurants)&&restaurants.length===PUBLIC_DIRECTORY_PAGE_SIZE);
+ },[restaurants]);
+ useEffect(()=>()=>loadingController.current?.abort(),[]);
+ const loaded=useMemo(()=>joinRestaurantPages(restaurants??[],extra),[restaurants,extra]);
+ const filtered=useMemo(()=>filterRestaurantDirectory(loaded,search),[loaded,search]);
+ const loadMore=async()=>{
+  if(busyMore||!restaurants||!hasMore)return;
+  const ctrl=new AbortController();
+  loadingController.current=ctrl;
+  setBusyMore(true);
+  setMoreError('');
+  try{
+   const rows=await api.restaurantsPage(
+    nextDirectoryOffset(restaurants,extra),PUBLIC_DIRECTORY_PAGE_SIZE,ctrl.signal);
+   if(ctrl.signal.aborted)return;
+   if(!Array.isArray(rows)||rows.length>PUBLIC_DIRECTORY_PAGE_SIZE||
+     rows.some(row=>!row||!Number.isSafeInteger(row.id)||row.id<=0))
+    throw Error('El catálogo devolvió una página inválida.');
+   // A gateway that ignores OFFSET will repeat the first 100 records.
+   // Never keep offering a button that fetches that identical page forever.
+   if(rows.length>0&&!hasNewDirectoryEntries(loaded,rows)){
+    setHasMore(false);
+    setMoreError('El servidor repitió la página anterior. No cargaremos duplicados.');
+    return;
+   }
+   // Preserve raw page size for offsets; display is deduplicated by store ID.
+   setExtra(previous=>[...previous,...rows]);
+   setHasMore(rows.length===PUBLIC_DIRECTORY_PAGE_SIZE);
+  }catch(e){
+   if(!ctrl.signal.aborted)
+    setMoreError(e instanceof Error?e.message:'No se pudieron cargar más comercios.');
+  }finally{
+   if(!ctrl.signal.aborted)setBusyMore(false);
+   if(loadingController.current===ctrl)loadingController.current=null;
+  }
+ };
  return <><section className="hero"><div className="container hero-grid"><div className="hero-copy">
   <div className="hero-kicker"><MapPin size={15}/> Hecho en Tala, Jalisco</div><h1>Lo rico de <em>tu ciudad</em>, a un clic.</h1>
   <p>Descubre restaurantes y comercios locales. Elige lo que se te antoja y recógelo cuando esté listo.</p>
   <a href="#comercios" className="btn primary">Explorar comercios <ArrowRight size={18}/></a>
   <div className="hero-mini"><span><CheckCircle2 size={17}/> Negocios locales</span><span><ShieldCheck size={17}/> Pedido protegido</span></div>
  </div><div className="hero-art" aria-hidden="true"><div className="art-circle art-circle-one"/><div className="art-circle art-circle-two"/><div className="art-card center-card"><span className="art-emoji">🌮</span><strong>Antojos cerca de ti</strong><small>Sabores que nos unen</small></div><div className="art-float float-left">🍔 <span>Recién hecho</span></div><div className="art-float float-right">🥑 <span>Fresco y local</span></div></div></div></section>
- <section id="comercios" className="container section"><div className="section-title-row"><SectionTitle eyebrow="DESCUBRE" title="¿Qué se te antoja hoy?" description="Encuentra comercios verificados y revisa su menú."/><span className="muted">{filtered.length} comercios</span></div>
- <label className="search-wrap"><Search size={21}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Busca comida, tiendas o tu restaurante favorito" aria-label="Buscar comercios"/></label>
- {loading?<Spinner/>:error?<Alert><span>{error}</span> <button onClick={refresh}>Reintentar</button></Alert>:filtered.length===0?<EmptyState icon={<Store size={32}/>} title="Todavía no hay resultados" description={search?'Prueba con otra búsqueda.':'Aún no hay comercios verificados publicados. Vuelve pronto.'}/>:<div className="merchant-grid">{filtered.map(r=><Link to={'/comercio/'+r.id} className="merchant-card" key={r.id}><div className="merchant-cover"><FoodPicture src={r.cover_image_url} emoji={r.emoji||'🍲'} alt={r.name}/><span className={'open-label '+(r.is_open?'open':'closed')}>{r.is_open?'Abierto':'Cerrado'}</span></div><div className="merchant-body"><h3>{r.name}</h3><p>{r.cuisine||r.description||'Un sabor local'}</p><div className="merchant-meta"><span><Clock3 size={15}/>{r.eta_min??'—'} min</span><span><MapPin size={15}/> Tala y región</span></div></div></Link>)}</div>}
+ <section id="comercios" className="container section"><div className="section-title-row"><SectionTitle eyebrow="DESCUBRE" title="¿Qué se te antoja hoy?" description="Encuentra comercios verificados y revisa su menú."/><span className="muted">{filtered.length} de {loaded.length} comercios cargados</span></div>
+  <label className="search-wrap"><Search size={21}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Busca comida, tiendas o tu restaurante favorito" aria-label="Buscar comercios"/></label>
+  {loading?<Spinner/>:error?<Alert><span>{error}</span> <button onClick={refresh}>Reintentar</button></Alert>:filtered.length===0?<EmptyState icon={<Store size={32}/>} title="No hay coincidencias entre los comercios cargados" description={search?'Prueba con otra búsqueda o carga más comercios para ampliar la búsqueda.':'Aún no hay comercios verificados publicados en los resultados cargados.'}/>:<div className="merchant-grid">{filtered.map(r=><Link to={'/comercio/'+r.id} className="merchant-card" key={r.id}><div className="merchant-cover"><FoodPicture src={r.cover_image_url} emoji={r.emoji||'🍲'} alt={r.name}/><span className={'open-label '+(r.is_open?'open':'closed')}>{r.is_open?'Abierto':'Cerrado'}</span></div><div className="merchant-body"><h3>{r.name}</h3><p>{r.cuisine||r.description||'Un sabor local'}</p><div className="merchant-meta"><span><Clock3 size={15}/>{r.eta_min??'—'} min</span><span><MapPin size={15}/> Tala y región</span></div></div></Link>)}</div>}
+  {!loading&&!error&&<div className="directory-load-more" role="status" aria-live="polite">
+   {moreError&&<div className="directory-load-error">{moreError} <button type="button" onClick={()=>void loadMore()}>Reintentar</button></div>}
+   {hasMore&&<button type="button" className="directory-more-button" disabled={busyMore} onClick={()=>void loadMore()}>
+    {busyMore?<><RefreshCw size={17} className="spin"/> Consultando comercios…</>:<>Cargar más comercios <ArrowRight size={17}/></>}
+   </button>}
+   {!hasMore&&loaded.length>0&&<small>Has llegado al final de los comercios publicados en esta lista.</small>}
+   {hasMore&&Boolean(search.trim())&&<small>La búsqueda se realiza entre los comercios cargados. Puedes consultar más resultados con el botón.</small>}
+  </div>}
  </section><section className="container section"><div className="benefit-grid"><div><span>🏡</span><strong>Apoya a los negocios de aquí</strong><p>Cada pedido impulsa a nuestra comunidad.</p></div><div><span>🛍️</span><strong>Compra sin complicaciones</strong><p>Consulta tu pedido y pasa a recogerlo.</p></div><div><span>🤝</span><strong>Hecho para todos</strong><p>Clientes, restaurantes y repartidores en un mismo lugar.</p></div></div></section></>;
 }
 function Commerce({add}:{add:(item:MenuItem)=>void}){
@@ -153,11 +210,20 @@ function CartPage({cart,setCart}:{cart:Cart;setCart:(v:Cart)=>void}){
  const [reference,setReference]=useState<string|null>(null);
  const items=useMemo(()=>lineItems(cart),[cart]);
  const detail=useLoad(()=>cart.restaurantId?api.restaurant(cart.restaurantId):Promise.reject(Error('Carrito vacío')),[cart.restaurantId]);
- const quote=useLoad(()=>cart.restaurantId&&items.length&&user?api.quote(cart.restaurantId,items):Promise.reject(Error('Inicia sesión y agrega productos para obtener una cotización real.')),[cart.restaurantId,JSON.stringify(items),user?.id]);
+ const quoteKey=JSON.stringify([cart.restaurantId,items,user?.id]);
+ const quote=useLoad(async()=>{
+  if(!cart.restaurantId||!items.length||!user)throw Error('Inicia sesión y agrega productos para obtener una cotización real.');
+  return {key:quoteKey,...validatePickupServiceQuote(await api.quote(cart.restaurantId,items))};
+ },[quoteKey]);
+ const confirmed=quote.value?.key===quoteKey&&!quote.loading?quote.value:null;
  const methods=useLoad(()=>user?api.paymentOptions():Promise.reject(Error('Inicia sesión para ver medios de pago.')),[user?.id]);
  const cash=methods.value?.methods?.find(m=>m.id==='cash')?.enabled===true;
- const canCheckout=Boolean(cart.restaurantId&&items.length&&user?.role==='customer'&&quote.value&&cash&&detail.value?.is_open&&detail.value?.pickup_enabled);
+ const canCheckout=Boolean(cart.restaurantId&&items.length&&user?.role==='customer'&&confirmed&&cash&&detail.value?.is_open&&detail.value?.pickup_enabled);
  async function submit(){if(!canCheckout||!cart.restaurantId)return;setBusy(true);setError('');
+  try{
+   const fresh=validatePickupServiceQuote(await api.quote(cart.restaurantId,items));
+   if(!confirmed||fresh.subtotalMinor!==confirmed.subtotalMinor||fresh.serviceFeeMinor!==confirmed.serviceFeeMinor||fresh.totalMinor!==confirmed.totalMinor){quote.refresh();setError('El precio cambió. Revisa la nueva cotización antes de confirmar.');setBusy(false);return;}
+  }catch(err){setError(err instanceof Error?err.message:'No se pudo verificar la tarifa.');setBusy(false);quote.refresh();return;}
   const ref=reference??crypto.randomUUID().replace(/-/g,'');setReference(ref);
   try{const order=await api.placeCashPickup(cart.restaurantId,items,ref,notes);setResult(order);setCart(EMPTY_CART);setReference(null);}
   catch(err){
@@ -168,8 +234,8 @@ function CartPage({cart,setCart}:{cart:Cart;setCart:(v:Cart)=>void}){
  }
  if(result)return <div className="container page"><EmptyState icon={<CheckCircle2 size={34}/>} title={'Pedido #'+result.id+' recibido'} description="Tu solicitud se guardó en el servidor. Consulta el estado antes de pasar a recogerlo." action={<Link className="btn primary" to="/pedidos">Ver mis pedidos</Link>}/></div>;
  return <div className="container page"><Link to="/clientes" className="back-link"><ArrowLeft size={18}/> Seguir explorando</Link><SectionTitle eyebrow="TU ELECCIÓN" title="Tu carrito" description="Confirma los productos antes de realizar el pedido."/>
- {!cart.entries.length?<EmptyState icon={<ShoppingCart size={32}/>} title="Tu carrito está vacío" description="Descubre algo delicioso y agrégalo aquí." action={<Link to="/clientes" className="btn primary">Ver comercios</Link>}/>:<div className="cart-layout"><div className="cart-items"><h3>{detail.value?.name||'Productos elegidos'}</h3>{cart.entries.map(e=><div key={e.item.id} className="cart-line"><div className="cart-icon">🍽️</div><div><strong>{e.item.name}</strong><small>{pesos(e.item.price)} por unidad</small></div><div className="qty"><button onClick={()=>setCart(updateQuantity(cart,e.item.id,-1))} aria-label="Quitar uno"><Minus size={15}/></button><b>{e.quantity}</b><button onClick={()=>setCart(updateQuantity(cart,e.item.id,1))} aria-label="Agregar uno"><Plus size={15}/></button></div></div>)}<label className="note-field">Notas para el restaurante<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Ej. Sin cebolla..." rows={3}/></label></div><aside className="summary-card"><h3>Resumen de pedido</h3><p className="summary-line">Productos <strong>{pesos(basketTotal(cart))}</strong></p><p className="summary-line">Servicio y total <span>Calculados por el servidor</span></p><hr/>
- {quote.loading?<p className="muted">Consultando el precio real…</p>:quote.error?<Alert>{quote.error}</Alert>:quote.value?<div className="summary-total"><span>Total confirmado</span><strong>{pesos(quote.value.total)}</strong></div>:null}
+ {!cart.entries.length?<EmptyState icon={<ShoppingCart size={32}/>} title="Tu carrito está vacío" description="Descubre algo delicioso y agrégalo aquí." action={<Link to="/clientes" className="btn primary">Ver comercios</Link>}/>:<div className="cart-layout"><div className="cart-items"><h3>{detail.value?.name||'Productos elegidos'}</h3>{cart.entries.map(e=><div key={e.item.id} className="cart-line"><div className="cart-icon">🍽️</div><div><strong>{e.item.name}</strong><small>{pesos(e.item.price)} por unidad</small></div><div className="qty"><button onClick={()=>setCart(updateQuantity(cart,e.item.id,-1))} aria-label="Quitar uno"><Minus size={15}/></button><b>{e.quantity}</b><button onClick={()=>setCart(updateQuantity(cart,e.item.id,1))} aria-label="Agregar uno"><Plus size={15}/></button></div></div>)}<label className="note-field">Notas para el restaurante<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Ej. Sin cebolla..." rows={3}/></label></div><aside className="summary-card"><h3>Resumen de pedido</h3><p className="summary-line">Productos <strong>{pesos(confirmed?confirmed.subtotalMinor/100:basketTotal(cart))}</strong></p><p className="summary-line">Tarifa de servicio <strong>{confirmed?pesos(confirmed.serviceFeeMinor/100):"Por confirmar"}</strong></p><p className="fineprint">7 % de los productos, máximo $25 MXN por pedido. Sin cargo por usar o abrir la app.</p><p className="summary-line">Envío (recoger) <strong>{pesos(0)}</strong></p><hr/>
+ {quote.loading?<p className="muted">Consultando el precio real…</p>:quote.error?<Alert>{quote.error}</Alert>:confirmed?<div className="summary-total"><span>Total cotizado</span><strong>{pesos(confirmed.totalMinor/100)}</strong></div>:null}
  <div className="choice-note"><ShoppingBag size={19}/><div><strong>Recoger en el negocio</strong><span>Sin servicio de repartidor en esta versión LIVE.</span></div></div>
  {!user?<Link to="/acceso" state={{from:'/carrito'}} className="btn primary full">Entrar para pedir</Link>:user.role!=='customer'?<Alert kind="info">El pedido debe realizarse con una cuenta de cliente.</Alert>:<><div className="payment-choice">{methods.loading?'Cargando medios de pago…':<><span className="payment-radio">●</span><div><strong>Efectivo al recoger</strong><small>{cash?'Disponible según validación del restaurante':'No disponible por ahora'}</small></div></>}</div><p className="fineprint">La tarjeta requiere un flujo web Stripe verificado; no está habilitada en este MVP.</p><button className="btn primary full" disabled={busy||!canCheckout} onClick={()=>void submit()}>{busy?'Confirmando...':'Confirmar pedido'} <ArrowRight size={18}/></button></>}
  {error&&<Alert>{error}</Alert>}
