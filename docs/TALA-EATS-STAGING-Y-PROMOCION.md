@@ -7,8 +7,8 @@ No fusionar ramas por antigüedad de su nombre ni promover compilaciones de dist
 | Componente | Candidata | Alcance permitido antes del GO |
 | --- | --- | --- |
 | Web Clientes y Restaurantes | PWA PR #48, fijar el HEAD validado | Builds separados `dist` y `dist-restaurantes`. La segunda no debe contener `index.html`. |
-| Web Repartidores | PWA PR #45, `91230ebeed07f4a0fab3474834d6d98decbba128` | Candidata independiente. No reemplazarla con `dist` de #48. Mantener acciones comerciales desactivadas fuera del escenario controlado. |
-| Android, tres roles | Móvil PR #67, fijar el HEAD validado | El APK DEBUG de CI no es release ni prueba de dispositivo. Verificar el destino del APK antes de instalar. |
+| Web Repartidores | PWA PR #45, `86659ab2f39f27f981343249914ae12293fd2718` | Candidata independiente. No reemplazarla con `dist` de #48. Mantener acciones comerciales desactivadas fuera del escenario controlado. |
+| Android, tres roles | Móvil PR #67, fijar el HEAD validado | El APK DEBUG BUILD-ONLY de CI usa un destino inerte y no es para QA funcional ni Play. Recompilar contra el destino de staging ya verificado. |
 | Android Wallet, GPS y Admin | Móvil #68, #71 y #58 | Cambios independientes; no asumir que #67 los incluye. Para Admin no utilizar el APK existente contra un host sin verificar que realmente sea staging. Sin retiros ni distribución pública. |
 | API compatible con clientes | Backend Node, verificar SHA y configuración del staging en Kali | Validar los clientes contra `/api/v1`. No asumir que el SHA está activo por una nota de un PR. |
 | Core v2 M1–M11 y Crece | Core v2 PR #24, `72d3ae85da26925ea93aa4053d96cc820934943d` | LAB separado, un checkout existente, PM2 y PG18 efímero; no sustituye la API v1. Salud 200 y readiness/órdenes comerciales 503 son el resultado esperado en PM2 LAB. |
