@@ -1,3 +1,4 @@
+import { localApiProxy } from './dev-api-proxy';
 import {resolve} from 'node:path';
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
@@ -5,7 +6,7 @@ import react from '@vitejs/plugin-react';
 /** Separate entry, executable JS, service worker and origin for the driver role.
  * No customer App.tsx, checkout or RestaurantWorkspace is imported.
  */
-export default defineConfig({
+export default defineConfig(({command, mode}) => ({
  plugins:[react(),{
   name:'tala-driver-standalone-preview-fallback',
   configurePreviewServer(server){
@@ -29,6 +30,9 @@ export default defineConfig({
  }],
  build:{outDir:'dist-repartidores',emptyOutDir:true,
   rollupOptions:{input:resolve(process.cwd(),'repartidores.html')}},
- server:{proxy:{'/api/v1':{target:'https://talaeats.alan-palacios-dev.com',
-   changeOrigin:true,secure:true}}}
-});
+ server: {
+    proxy: command === 'serve' && mode !== 'test'
+      ? localApiProxy(process.env.TALA_EATS_DEV_API_ORIGIN)
+      : undefined,
+  },
+}));
