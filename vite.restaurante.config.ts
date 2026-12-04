@@ -1,3 +1,4 @@
+import { localApiProxy } from './dev-api-proxy';
 import {resolve} from 'node:path';
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
@@ -5,7 +6,7 @@ import react from '@vitejs/plugin-react';
 /** A real merchant-only Vite entry: customer components aren't even imported.
  * The existing Vite build and index.html are retained for Pedir comida.
  */
-export default defineConfig({
+export default defineConfig(({command, mode}) => ({
  plugins:[react(),{
   name:'tala-merchant-preview-marker',
   transformIndexHtml(html:string){
@@ -19,10 +20,9 @@ export default defineConfig({
   emptyOutDir:true,
   rollupOptions:{input:resolve(process.cwd(),'restaurantes.html')}
  },
- server:{
-  proxy:{'/api/v1':{
-   target:'https://talaeats.alan-palacios-dev.com',
-   changeOrigin:true,secure:true
-  }}
- }
-});
+ server: {
+    proxy: command === 'serve' && mode !== 'test'
+      ? localApiProxy(process.env.TALA_EATS_DEV_API_ORIGIN)
+      : undefined,
+  },
+}));
